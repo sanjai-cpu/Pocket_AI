@@ -1,72 +1,107 @@
-# POCKET-AI
+# Pocket AI: Your Private, Offline Companion 🚀
 
-POCKET-AI is a production-grade, open-source, privacy-first portable assistant that augments (not replaces) the tools you already trust. Voice, vision, wellness nudges, and productivity workflows all run locally on Pi-class hardware and only touch the cloud when you explicitly opt in.
+Pocket AI is a privacy-first, offline-capable personal assistant designed to run efficiently on low-power hardware like the **Raspberry Pi 5**. Unlike cloud-based assistants, Pocket AI prioritizes local execution, ensuring your voice, images, and data never leave your device. It’s built for makers, privacy enthusiasts, and anyone looking for a portable AI companion that works in the middle of nowhere.
 
-## Highlights
-- **Phone Alternative for Productivity** – capture tasks, block calendar time, draft replies, and triage Slack/Email without unlocking your phone.
-- **Integration-First** – tasks land in Todoist/Notion, events in Google Calendar, food flows to Swiggy/Zomato, mail drafts into Gmail/Outlook. No new silos.
-- **Profiles & Policy Engine** – `OFFLINE_ONLY`, `HYBRID`, or `CUSTOM` determine whether cloud AI is allowed per-operation. Capability checks prevent plugins from overreaching.
-- **Secure Storage & Secrets** – encrypted Fernet store for API keys, encrypted TTL-based storage per data category, one-click export + verifiable factory reset.
-- **Easy & Dev Modes** – YAML-defined workflows for non-coders, Python plugins with capability declarations for power users.
-- **MCP Server** – expose POCKET-AI as a tool provider for Model Context Protocol aware clients (ChatGPT/Claude/Desktop IDEs).
+## ✨ Key Features
 
-## Quick Start
+- **🗣️ 100% Offline Voice Recognition**: Powered by the **Vosk** engine. Perfect for environments without stable internet; zero latency from cloud round-trips.
+- **🧠 Intelligent "Brain"**: Integrates with **Ollama** to run models like **Phi-3 Mini** (optimized for speed) or **Llama 3** (optimized for intelligence) directly on your hardware.
+- **👁️ Local Vision Analysis**: Use the connected camera to identify objects, read labels, or analyze scenes using local **LLaVA** models—like Google Lens, but private.
+- **🛡️ Custom Privacy Profiles**: 
+  - `OFFLINE_ONLY`: Sever all outside connections. No cloud calls, ever.
+  - `HYBRID`: Leverage high-performance cloud LLMs but keep local processing as a fallback.
+- **⚡ Modern Dashboard**: A sleek, React-based UI featuring **real-time system status**, **conversation history with search**, and a **integrated settings panel**.
+- **🛠️ Extensible Tool Routing**: An orchestrator that intelligently routes commands to local plugins (Notes, Tasks, Wellness) or external integrations (Gmail, Calendar).
+
+## 🚀 Tech Stack
+
+- **Backend**: Python 3.11, FastAPI (High-performance API), Uvicorn.
+- **Frontend**: React 18, Vite (Fast builds), Tailwind CSS (Premium aesthetics), Lucide Icons.
+- **AI Core**: Vosk (STT), Ollama (LLM/Vision), Pydub (Audio handling).
+- **Security**: AES-encrypted local storage for sensitive tokens and personal notes.
+
+---
+
+## 🍓 Raspberry Pi 5 Integration
+
+Pocket AI is optimized for the **Raspberry Pi 5 (8GB model recommended)**. Here is how to build your portable AI unit:
+
+### 1. Recommended Hardware
+To get the best experience on a Pi 5, we recommend:
+- **Microphone**: 
+  - **Option A (Plug & Play)**: Any USB Gooseneck Microphone or a USB Speakerphone (like Jabra) for better range.
+  - **Option B (Smallest)**: A USB "Mini" Mic (often called a "spy mic") for a compact build.
+- **Camera**:
+  - **Official Pi Camera Module 3**: Best for low-light and high-speed capture.
+  - **USB Webcam**: Logitech C270 or similar for easy mounting.
+- **Storage**: High-speed microSD (Class 10) or, ideally, an NVMe SSD base for faster model loading.
+
+### 2. Pi-Specific Setup
+Before installing the software, optimize your Pi:
 ```bash
-git clone https://github.com/<you>/pocket-ai.git
-cd pocket-ai
-python -m venv venv && source venv/bin/activate
+# Increase GPU Memory (for vision models)
+sudo raspi-config
+# System Options -> GPU Memory -> Set to 512MB (or higher)
+
+# Install Ollama on Linux
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+### 3. Audio Configuration
+Ensure your USB microphone is the default input:
+```bash
+# List recording devices
+arecord -l
+# Set your device in ~/.asoundrc or via the UI settings
+```
+
+---
+
+## 🛠️ Installation & Setup
+
+### 1. Prerequisites
+- Python 3.11+
+- Node.js & npm
+- [Ollama](https://ollama.com/) (installed and running)
+
+### 2. Setup Backend
+```bash
+# Clone the repository
+git clone https://github.com/sanjai-cpu/Pocket_AI.git
+cd Pocket_AI
+
+# Create and activate virtual environment
+python -m venv venv
+.\venv\Scripts\activate  # Windows
+source venv/bin/activate  # Linux/Mac
+
+# Install dependencies
 pip install -r requirements.txt
-python -m pocket_ai
 ```
 
-To install models and set up services automatically, run `./INSTALL.sh`.
-
-## Configuring Integrations
-Routing happens via `config.yaml`:
-
-```yaml
-profile: OFFLINE_ONLY
-routing:
-  task_app: "todoist"
-  notes_app: "notion"
-  calendar_app: "google_calendar"
-  email_app: "gmail"
-  chat_app: "slack"
-  food_app: "swiggy"
-```
-
-Add API tokens with `python -m pocket_ai.cli.secrets set <name>` (or set env vars). Secrets are encrypted at `data/system/secrets.enc`.
-
-## Project Layout
-- `pocket_ai/core` – config, profiles, policy engine, secrets, encrypted storage, scheduler.
-- `pocket_ai/audio` – wake word, ASR/TTS wrappers, noise suppression, audio buffer.
-- `pocket_ai/vision` – camera abstraction, trigger, offline & cloud vision pipes, privacy filter.
-- `pocket_ai/ai` – orchestrator, NLU, context manager, local/cloud LLM gateways.
-- `pocket_ai/tools` – Easy Mode runtime, plugin registry, dev plugins for Todoist/Notion/GCal/Gmail/Slack/Swiggy/Zomato.
-- `pocket_ai/mcp` – Model Context Protocol server exposing assistant_query, run_easy_tool, run_dev_tool, status & data-control.
-- `pocket_ai/wellness` – local-only meals/activity/focus logging + nudges.
-- `pocket_ai/docs` – privacy, security, data map, hardening, MCP, tool + plugin guides.
-
-## Documentation
-- [`docs/PRIVACY.md`](pocket_ai/docs/PRIVACY.md) – privacy defaults, profiles, user rights.
-- [`docs/SECURITY.md`](pocket_ai/docs/SECURITY.md) – threat model + mitigations.
-- [`docs/DATA_MAP.md`](pocket_ai/docs/DATA_MAP.md) – data categories, retention, export.
-- [`docs/MCP.md`](pocket_ai/docs/MCP.md) – how to connect MCP clients.
-- [`docs/TOOL_CREATION.md`](pocket_ai/docs/TOOL_CREATION.md) – build Easy Mode workflows.
-- [`docs/PLUGIN_DEVELOPMENT.md`](pocket_ai/docs/PLUGIN_DEVELOPMENT.md) – author secure integrations.
-
-## Testing
+### 3. Setup Frontend
 ```bash
-pytest tests/test_policy.py
-pytest tests/test_storage.py
-pytest tests/test_mcp.py
+cd pocket_ai/ui/frontend
+npm install
 ```
-Or run the smoke harness: `python tests/verify_basic.py`.
 
-## Privacy & Security
-- Offline-first profile enforced by policy engine.
-- No hardcoded keys. Secrets encrypted with per-device master key.
-- MCP/UI bind to localhost; deploy behind reverse proxy for remote access.
-- Factory reset wipes `data/` and regenerates encryption keys.
+## 🏃 Running the App
 
-See `docs/SECURITY.md` and `docs/PRIVACY.md` for the full blueprint.
+1. **Start Ollama**: Run `ollama serve`.
+2. **Start Backend**:
+   ```bash
+   python -m pocket_ai
+   ```
+3. **Start Frontend**:
+   ```bash
+   cd pocket_ai/ui/frontend
+   npm run dev -- --port 3005
+   ```
+4. Open `http://localhost:3005` in your browser.
+
+## ⚖️ License
+
+Distributed under the **MIT License**. See `LICENSE` for more information.
+
+---
+*Built with ❤️ for the Raspberry Pi community.*

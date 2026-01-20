@@ -13,3 +13,5 @@ Pillow
 pytest
 ruff
 python-multipart
+vosk
+pydub

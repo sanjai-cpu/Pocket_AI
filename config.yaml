@@ -1,0 +1,6 @@
+profile: OFFLINE_ONLY
+api:
+  allowed_origins:
+  - http://localhost
+  bind_host: 127.0.0.1
+  require_auth: true

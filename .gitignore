@@ -1,0 +1,27 @@
+venv/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+data/
+.env
+.env.local
+.DS_Store
+dist/
+build/
+.agent/
+.gemini/
+*.log
+.ruff_cache/
+test_output.txt
+verify_output.txt
+verify_output_*.txt
+repro_*.py
+test_*.wav
+temp_*.wav
+*.tmp
+*.temp
+# Large AI Models (GitHub has a 100MB limit)
+*.gguf
+*.onnx
+pocket_ai/models/

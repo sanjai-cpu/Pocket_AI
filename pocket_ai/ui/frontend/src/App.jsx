@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Activity, MessageSquare, Settings, Mic } from 'lucide-react';
+import { Activity, MessageSquare, Settings, Mic, History } from 'lucide-react';
 
 // Components
 import StatusPanel from './components/StatusPanel';
 import ChatInterface from './components/ChatInterface';
+import HistoryView from './components/HistoryView';
+import SettingsView from './components/SettingsView';
+
+// API config
+const API_BASE = import.meta.env.VITE_POCKET_API_BASE || 'http://localhost:8000';
+const API_KEY = import.meta.env.VITE_POCKET_API_KEY;
 
 function App() {
     const [config, setConfig] = useState(null);
@@ -16,7 +22,8 @@ function App() {
 
     const fetchConfig = async () => {
         try {
-            const res = await axios.get('http://localhost:8000/config');
+            const headers = API_KEY ? { 'X-Pocket-Key': API_KEY } : {};
+            const res = await axios.get(`${API_BASE}/config`, { headers });
             setConfig(res.data);
         } catch (err) {
             console.error("Failed to fetch config", err);
@@ -47,6 +54,14 @@ function App() {
                     </button>
 
                     <button
+                        onClick={() => setActiveTab('history')}
+                        className={`w-full flex items-center space-x-2 p-3 rounded transition ${activeTab === 'history' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}
+                    >
+                        <History size={20} />
+                        <span>History</span>
+                    </button>
+
+                    <button
                         onClick={() => setActiveTab('settings')}
                         className={`w-full flex items-center space-x-2 p-3 rounded transition ${activeTab === 'settings' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}
                     >
@@ -66,7 +81,8 @@ function App() {
             <div className="flex-1 bg-slate-950 p-4 md:p-8 overflow-y-auto">
                 {activeTab === 'chat' && <ChatInterface />}
                 {activeTab === 'status' && <StatusPanel config={config} />}
-                {activeTab === 'settings' && <div className="text-slate-400">Settings not implemented in prototype.</div>}
+                {activeTab === 'history' && <HistoryView />}
+                {activeTab === 'settings' && <SettingsView config={config} onUpdateConfig={setConfig} />}
             </div>
         </div>
     );

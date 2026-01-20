@@ -10,6 +10,7 @@ from pocket_ai.ai.context_manager import context_manager
 from pocket_ai.ai.local_llm import local_llm
 from pocket_ai.ai.nlu import nlu_engine
 from pocket_ai.ai.openai_gateway import openai_gateway
+from pocket_ai.ai.prompts import SYSTEM_PROMPT
 from pocket_ai.audio.speech_offline import speech_offline
 from pocket_ai.audio.speech_online import speech_online
 from pocket_ai.audio.tts_engine import tts_engine
@@ -29,11 +30,19 @@ class AIOrchestrator:
         self.config = get_config()
 
     async def process_voice_command(self, audio_data: bytes) -> Dict[str, Any]:
-        transcript = speech_offline.transcribe(audio_data)
+        result = speech_offline.transcribe(audio_data)
+        
+        # Handle custom error dicts (e.g., version mismatch)
+        if isinstance(result, dict) and result.get("status") == "error":
+            return result
+            
+        transcript = result
         if not transcript:
             transcript = speech_online.transcribe(audio_data)
-        if not transcript:
+        
+        if not transcript or not isinstance(transcript, str):
             return {"status": "error", "message": "Unable to transcribe audio"}
+            
         return await self.process_text_command(transcript)
 
     async def process_text_command(self, text: str) -> Dict[str, Any]:
@@ -82,7 +91,7 @@ class AIOrchestrator:
 
         payload = {"action": "create", "content": intent.get("content")}
         result = await self._call_plugin(plugin_name, payload)
-        return self._integration_response(result, f"Task added via {plugin_name}.")
+        return self._integration_response(result, f"I've added that task for you! I used {plugin_name}.")
 
     async def _handle_note(self, intent: Dict[str, Any]) -> Dict[str, Any]:
         plugin_name = self.config.plugin_for_intent("create_note") or "notes"
@@ -92,7 +101,7 @@ class AIOrchestrator:
             "content": intent.get("content"),
         }
         result = await self._call_plugin(plugin_name, payload)
-        return self._integration_response(result, "Note captured.")
+        return self._integration_response(result, "Got it! I've captured that note for you.")
 
     async def _handle_time_block(self, intent: Dict[str, Any]) -> Dict[str, Any]:
         plugin_name = self.config.plugin_for_intent("block_time")
@@ -106,13 +115,13 @@ class AIOrchestrator:
             "end_time": end.isoformat(),
         }
         result = await self._call_plugin(plugin_name, payload)
-        return self._integration_response(result, "Time blocked.")
+        return self._integration_response(result, "All set! I've blocked that time on your calendar.")
 
     async def _handle_email(self, intent: Dict[str, Any]) -> Dict[str, Any]:
         plugin_name = self.config.plugin_for_intent("draft_email")
         payload = {"action": "draft_from_last"}
         result = await self._call_plugin(plugin_name or "gmail_helper", payload)
-        return self._integration_response(result, "Drafted reply.")
+        return self._integration_response(result, "No problem! I've drafted that reply for you.")
 
     async def _handle_food(self, intent: Dict[str, Any]) -> Dict[str, Any]:
         plugin_name = self.config.plugin_for_intent("order_food")
@@ -157,12 +166,30 @@ class AIOrchestrator:
             return {"status": "error", "message": str(exc)}
 
     async def _llm_fallback(self, text: str) -> str:
+        # Get recent history for context
+        history = context_manager.get_context()
+        # Take last 3 turns to avoid overflowing context window
+        recent_history = history[-3:] if history else []
+        
+        context_str = ""
+        for turn in recent_history:
+            context_str += f"User: {turn['user']}\nAssistant: {turn['agent']}\n"
+        
+        full_prompt = f"{context_str}User: {text}"
+
         if policy_engine.can_use_cloud("assistant_query"):
-            response = await openai_gateway.chat_completion([{"role": "user", "content": text}])
+            messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+            for turn in recent_history:
+                messages.append({"role": "user", "content": turn["user"]})
+                messages.append({"role": "assistant", "content": turn["agent"]})
+            messages.append({"role": "user", "content": text})
+
+            response = await openai_gateway.chat_completion(messages)
             if response:
                 return response
+
         logger.info("Falling back to local LLM")
-        return local_llm.generate(text)
+        return local_llm.generate(full_prompt, system=SYSTEM_PROMPT)
 
     def _parse_time_block(self, text: str) -> tuple[datetime, datetime]:
         duration_hours = 2

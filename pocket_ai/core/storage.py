@@ -19,7 +19,7 @@ from pocket_ai.core.policy_engine import policy_engine
 class DataLifecycleManager:
     def __init__(self):
         self.config = get_config()
-        self.base_path = Path(self.config.storage_path)
+        self.base_path = Path(self.config.storage_path).resolve()
         self.system_path = self.base_path / "system"
         self.system_path.mkdir(parents=True, exist_ok=True)
         self._key_path = self.system_path / "storage_master.key"
@@ -71,11 +71,17 @@ class DataLifecycleManager:
             logger.warning(f"Persistence denied for {category}/{key}")
             return
 
-        cipher_text = self._cipher.encrypt(payload) if schema.get("encrypted") else payload
-        target_path = self.base_path / category / f"{key}.bin"
-        target_path.write_bytes(cipher_text)
-        os.chmod(target_path, 0o600)
-        logger.debug(f"Stored {category}/{key}")
+        try:
+            cipher_text = self._cipher.encrypt(payload) if schema.get("encrypted") else payload
+            target_path = self.base_path / category / f"{key}.bin"
+            target_path.write_bytes(cipher_text)
+            try:
+                os.chmod(target_path, 0o600)
+            except Exception:
+                pass # chmod may fail on some Windows filesystems
+            logger.debug(f"Stored {category}/{key}")
+        except Exception as e:
+            logger.error(f"Failed to store {category}/{key}: {e}")
 
     def retrieve(self, category: str, key: str) -> Optional[Any]:
         schema = DATA_CATEGORIES.get(category)
